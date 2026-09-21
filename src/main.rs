@@ -28,10 +28,8 @@ fn main() {
     let mut color_buffer = Image::<Color>::new(WIDTH, HEIGHT, 0.into());
     let mut depth_buffer = Image::<f64>::new(WIDTH, HEIGHT, -f64::INFINITY);
 
-    let test_image: Image<Color> = load_image("assets/textures/uv_checker.jpg".into())
-        .expect("failed to load image")
-        .scaled(100, 100, Image::sampled_nearest)
-        .expect("failed to scale");
+    let test_image: Image<Color> =
+        load_image("assets/textures/uv_checker.jpg".into()).expect("failed to load image");
 
     let mut window = Window::new(
         "test",
