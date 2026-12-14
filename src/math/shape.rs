@@ -1,4 +1,5 @@
 use crate::math::{
+    matrix::Mat2,
     scalar::Scalar,
     vector::{Vec2, Vec3},
 };
@@ -73,6 +74,12 @@ impl Triangle2D {
             (Triangle2D::new(self.c, self.a, point).double_area() / double_area),
             (Triangle2D::new(self.a, self.b, point).double_area() / double_area),
         )
+    }
+}
+
+impl Into<Mat2> for Triangle2D {
+    fn into(self) -> Mat2 {
+        Mat2::from([[self.a.x(), self.b.x()], [self.a.y(), self.b.y()]])
     }
 }
 

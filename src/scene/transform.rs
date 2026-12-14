@@ -21,7 +21,7 @@ impl Transform {
             rotation,
             position,
             order,
-            bases: Mat4::get_id(),
+            bases: Mat4::identity(),
         }
     }
 

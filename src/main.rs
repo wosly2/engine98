@@ -29,7 +29,7 @@ fn main() {
     let mut depth_buffer = Image::<f64>::new(WIDTH, HEIGHT, -f64::INFINITY);
 
     let test_image: Image<Color> =
-        load_image("assets/textures/uv_checker.jpg".into()).expect("failed to load image");
+        load_image("assets/textures/checker.bmp".into()).expect("failed to load image");
 
     let mut window = Window::new(
         "test",
@@ -85,8 +85,12 @@ fn main() {
 
         let mut n_triangles = 0;
 
-        for (tpoints, _tnorms, tuvs) in TriangleIterator::from(&cube_projected) {
-            let tri_proj = Triangle3D::new(tpoints.0.xyz(), tpoints.1.xyz(), tpoints.2.xyz());
+        for triangle_data in &cube_projected {
+            let tri_proj = Triangle3D::new(
+                triangle_data.points.0.xyz(),
+                triangle_data.points.1.xyz(),
+                triangle_data.points.2.xyz(),
+            );
 
             let tri_screen = Triangle2D::new(
                 tri_proj.v0.xy() * scale + center,
@@ -122,9 +126,9 @@ fn main() {
                     // i copied this code and don't understand it well!
                     // i need to learn how the math behind it works some more
 
-                    let uv_over_z = (tuvs.0 * inv_z.x() * bary.0)
-                        + (tuvs.1 * inv_z.y() * bary.1)
-                        + (tuvs.2 * inv_z.z() * bary.2);
+                    let uv_over_z = (triangle_data.uvs.0 * inv_z.x() * bary.0)
+                        + (triangle_data.uvs.1 * inv_z.y() * bary.1)
+                        + (triangle_data.uvs.2 * inv_z.z() * bary.2);
 
                     let inv_z_interp = bary.0 * inv_z.x() + bary.1 * inv_z.y() + bary.2 * inv_z.z();
 
@@ -148,6 +152,16 @@ fn main() {
                         && greater
                     {
                         // Color::vec_norm(bary_as_vec(bary))
+
+                        // test_image
+                        // .sampled_nearest(uv.x().abs(), uv.y().abs())
+                        // .expect("failed to sample")
+
+                        // Color::rgb_255u(
+                        //     31 * triangle_data.n as u32,
+                        //     31 * (triangle_data.n as u32 + 1),
+                        //     31 * (triangle_data.n as u32 + 2),
+                        // )
                         _ = color_buffer.set(
                             x,
                             y,
@@ -164,7 +178,7 @@ fn main() {
             n_triangles += 1;
         }
 
-        test_image.blit_to(&mut color_buffer, 50, 50);
+        //test_image.blit_to(&mut color_buffer, 50, 50);
 
         if false {
             print!(

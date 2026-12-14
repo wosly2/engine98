@@ -28,7 +28,7 @@ impl<const N: usize> Matn<N> {
 
     /// Performs the matrix composition `AB` where
     /// `self` represents `B` and `other` represents `A`.
-    pub fn compose_by(self, other: Self) -> Self {
+    pub fn compose_by(&self, other: Self) -> Self {
         Self {
             bases: array::from_fn(|i| other * self.bases[i]),
         }
@@ -41,7 +41,7 @@ impl<const N: usize> Matn<N> {
         scaled.iter().fold(Vecn::EMPTY, |acc, v| acc + *v)
     }
 
-    pub fn get_id() -> Self {
+    pub fn identity() -> Self {
         Self {
             bases: array::from_fn(|i| {
                 let mut id = Vecn::splat(0.);
@@ -49,6 +49,10 @@ impl<const N: usize> Matn<N> {
                 id
             }),
         }
+    }
+
+    pub fn inverse(&self) -> Option<Self> {
+        None
     }
 }
 
@@ -105,6 +109,45 @@ matrix_accessors!(Mat4, Vec4, i: 0, j: 1, k: 2, w: 3);
 pub type Mat2 = Matn<2>;
 pub type Mat3 = Matn<3>;
 pub type Mat4 = Matn<4>;
+
+pub trait Determinant {
+    fn det(&self) -> Scalar;
+}
+
+impl Determinant for Mat2 {
+    fn det(&self) -> Scalar {
+        self.i().x() * self.j().y() - self.i().y() * self.j().x()
+    }
+}
+
+impl Determinant for Mat3 {
+    fn det(&self) -> Scalar {
+        self.i().x()
+            * Mat2::new([
+                Vec2::new([self.j().y(), self.j().z()]),
+                Vec2::new([self.k().y(), self.k().z()]),
+            ])
+            .det()
+            - self.j().x()
+                * Mat2::new([
+                    Vec2::new([self.i().y(), self.i().z()]),
+                    Vec2::new([self.k().y(), self.k().z()]),
+                ])
+                .det()
+            + self.k().x()
+                * Mat2::new([
+                    Vec2::new([self.i().y(), self.i().z()]),
+                    Vec2::new([self.j().y(), self.j().z()]),
+                ])
+                .det()
+    }
+}
+
+impl Determinant for Mat4 {
+    fn det(&self) -> Scalar {
+        todo!()
+    }
+}
 
 impl Mat4 {
     pub fn translate(t: Vec3) -> Mat4 {
@@ -166,7 +209,7 @@ pub enum Order {
 }
 
 impl Order {
-    fn sort<T: Copy>(self, items: [T; 3]) -> [T; 3] {
+    pub const fn sort<T: Copy>(self, items: [T; 3]) -> [T; 3] {
         match self {
             Order::XYZ => [items[0], items[1], items[2]],
             Order::XZY => [items[0], items[2], items[1]],
@@ -174,6 +217,17 @@ impl Order {
             Order::YZX => [items[1], items[2], items[0]],
             Order::ZXY => [items[2], items[0], items[1]],
             Order::ZYX => [items[2], items[1], items[0]],
+        }
+    }
+
+    pub fn sort_cloned<T: Clone>(self, items: [T; 3]) -> [T; 3] {
+        match self {
+            Order::XYZ => [items[0].clone(), items[1].clone(), items[2].clone()],
+            Order::XZY => [items[0].clone(), items[2].clone(), items[1].clone()],
+            Order::YXZ => [items[1].clone(), items[0].clone(), items[2].clone()],
+            Order::YZX => [items[1].clone(), items[2].clone(), items[0].clone()],
+            Order::ZXY => [items[2].clone(), items[0].clone(), items[1].clone()],
+            Order::ZYX => [items[2].clone(), items[1].clone(), items[0].clone()],
         }
     }
 }

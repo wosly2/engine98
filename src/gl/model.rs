@@ -49,14 +49,14 @@ impl Model {
         Ft: FnMut(&(Vec4, Vec4, Vec4), &Triangle2D),
         Fp: FnMut(i32, i32),
     {
-        for (triangle_4d, _, _) in TriangleIterator::from(self) {
+        for triangle_data in TriangleIterator::from(self) {
             let triangle_2d = Triangle2D {
-                a: triangle_4d.0.xyz().xy(),
-                b: triangle_4d.1.xyz().xy(),
-                c: triangle_4d.2.xyz().xy(),
+                a: triangle_data.points.0.xyz().xy(),
+                b: triangle_data.points.1.xyz().xy(),
+                c: triangle_data.points.2.xyz().xy(),
             };
 
-            triangle_fun(&triangle_4d, &triangle_2d);
+            triangle_fun(&triangle_data.points, &triangle_2d);
 
             // FIXME ! what do i do with this result? \/ ?
 
@@ -74,34 +74,52 @@ impl<'a> From<&'a Model> for TriangleIterator<'a> {
     }
 }
 
+pub struct TriangleData {
+    pub points: (Vec4, Vec4, Vec4),
+    pub normals: (Vec4, Vec4, Vec4),
+    pub uvs: (Vec2, Vec2, Vec2),
+    pub n: usize,
+}
+
 impl<'a> Iterator for TriangleIterator<'a> {
-    type Item = ((Vec4, Vec4, Vec4), (Vec4, Vec4, Vec4), (Vec2, Vec2, Vec2));
+    type Item = TriangleData;
 
     fn next(&mut self) -> Option<Self::Item> {
         self.triangle_index += 1;
 
         if self.triangle_index - 1 < self.model.mesh.len() {
             let tup = self.model.mesh[self.triangle_index - 1];
-            return Some((
-                (
+            return Some(TriangleData {
+                points: (
                     self.model.points[tup[0].0],
                     self.model.points[tup[1].0],
                     self.model.points[tup[2].0],
                 ),
-                (
+                normals: (
                     self.model.normals[tup[0].1],
                     self.model.normals[tup[1].1],
                     self.model.normals[tup[2].1],
                 ),
-                (
+                uvs: (
                     self.model.uvs[tup[0].2],
                     self.model.uvs[tup[1].2],
                     self.model.uvs[tup[2].2],
                 ),
-            ));
+                n: self.triangle_index - 1,
+            });
         } else {
             return None;
         }
+    }
+}
+
+impl<'a> IntoIterator for &'a Model {
+    type Item = TriangleData;
+
+    type IntoIter = TriangleIterator<'a>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.into()
     }
 }
 
